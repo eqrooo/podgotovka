@@ -5,6 +5,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'content.js'),'utf8'),ctx);
 const S=[],T={};ctx.registerSubject=s=>{S.push(s);T[s.id]=T[s.id]||[]};ctx.registerTopic=t=>(T[t.subject]=T[t.subject]||[]).push(t);
 ctx.addQuiz=(s,id,it)=>{const t=T[s].find(x=>x.id===id);if(!t)throw Error('no topic '+id);t.quiz=(t.quiz||[]).concat(it)};
 let err=0;const bad=m=>{err++;console.log('✗',m)};
+ctx.registerFinal=()=>{};
 const enSeen={};
 ctx.addEn=(s,id,d)=>{const t=(T[s]||[]).find(x=>x.id===id);const k=s+'/'+id;if(!t){bad('addEn: no topic '+k);return}enSeen[k]=1;
  for(const f of ['title','summary','body'])if(!d[f])bad(k+' en: no '+f);
@@ -32,6 +33,22 @@ const noEn=[];for(const s of S)if((s.langs||[]).includes('en')&&s.id!=='hm')for(
 if(noEn.length)console.log('без перевода:',noEn.length,noEn.join(' '));
 // версии конспекта «Коротко» и «Простыми словами»: <предмет>/lv/<тема>.js
 let lvN=0;
+// итоговые вопросы: <предмет>/final.js + ответы <предмет>/final/<id>.js
+for(const s of S){const fp=path.join(root,s.id,'final.js');if(!fs.existsSync(fp))continue;let F=null;
+ ctx.registerFinal=(sid,d)=>{F=d};try{vm.runInContext(fs.readFileSync(fp,'utf8'),ctx,{filename:s.id+'/final'})}catch(e){bad(s.id+' final: '+e.message);continue}
+ if(!F){bad(s.id+' final: нет registerFinal');continue}
+ const ids=new Set(F.questions.map(q=>q.id));
+ for(const q of F.questions){if(!F.blocks.find(b=>b.id===q.block))bad(`${s.id} final ${q.id}: блок ${q.block}`);
+  for(const [tid,n] of q.links||[]){const t=T[s.id].find(x=>x.id===tid);if(!t){bad(`${s.id} final ${q.id}: нет темы ${tid}`);continue}
+   const ru=(t.body&&t.body.ru)||'';if(n&&(ru.match(/<h2[\s>]/g)||[]).length<n)bad(`${s.id} final ${q.id}: в ${tid} нет раздела ${n}`)}
+  const ap=path.join(root,s.id,'final',q.id+'.js');if(!fs.existsSync(ap)){bad(`${s.id} final ${q.id}: нет ответа`);continue}
+  let got=null;ctx.addFinalAnswer=(sid,id,d)=>{if(sid!==s.id||id!==q.id)bad(`${s.id} final ${q.id}: чужой id ${id}`);got=d};
+  try{vm.runInContext(fs.readFileSync(ap,'utf8'),ctx,{filename:ap})}catch(e){bad(`${s.id} final ${q.id}: ${e.message}`);continue}
+  for(const lg of ['ru','en']){const h=got&&got[lg];if(typeof h!=='string'||h.length<1200){bad(`${s.id} final ${q.id}.${lg}: короткий ответ ${h&&h.length}`);continue}
+   const cnt=re=>(h.match(re)||[]).length;for(const tg of ['div','ol','ul','li','p','h3','b'])if(cnt(new RegExp('<'+tg+'[\\s>]','g'))!==cnt(new RegExp('</'+tg+'>','g')))bad(`${s.id} final ${q.id}.${lg}: не закрыт <${tg}>`);
+   if(lg==='en'&&/[а-яё]/i.test(h))bad(`${s.id} final ${q.id}.en: русский текст`)}}
+ F.variants.forEach((v,i)=>v.forEach(id=>{if(!ids.has(id))bad(`${s.id} final вариант ${i+1}: нет вопроса ${id}`)}));
+ console.log('итоговые вопросы',s.id+':',F.questions.length,'вопросов,',F.variants.length,'вариантов')}
 let lvEnN=0;
 for(const s of S)for(const sub of ['','en']){const dir=path.join(root,s.id,'lv',sub);if(!fs.existsSync(dir))continue;
  for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.js'))){const id=f.slice(0,-3),k=s.id+'/'+(sub?'en/':'')+id;let got=null;

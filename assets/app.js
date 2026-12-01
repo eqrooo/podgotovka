@@ -15,6 +15,10 @@ window.addEn=function(subj,id,d){const t=(TOPICS[subj]||[]).find(x=>x.id===id);i
 /* короткая версия и «простыми словами»: файлы <предмет>/lv/<тема>.js грузятся только когда их открыли */
 window.addLevels=function(subj,id,d,lg){const t=(TOPICS[subj]||[]).find(x=>x.id===id);if(t)t[lg==='en'?'levelsEn':'levels']=d};
 const L0=o=>typeof o==='string'?o:(o&&o.ru);
+/* итоговые вопросы к экзамену: <предмет>/final.js — вопросы и варианты, ответы в <предмет>/final/<id>.js (грузятся по требованию) */
+window.FINAL={};
+window.registerFinal=function(subj,d){FINAL[subj]=d};
+window.addFinalAnswer=function(subj,id,d){const q=FINAL[subj]&&FINAL[subj].questions.find(x=>x.id===id);if(q)q.ans=d};
 
 const UI={
  ru:{home:'Главная',notes:'Конспект',prac:'Задания',quiz:'Тест',cards:'Карточки',gloss:'Словарь',show:'Показать решение',hide:'Скрыть решение',
@@ -38,7 +42,10 @@ const UI={
   left:'осталось',cardsDone:'Все карточки пройдены!',cardsStat:'С первого раза',noData:'Для этой темы пока нет материалов.',
   term:'Термин',trans:'Перевод',fb:'Нашли ошибку?',fbT:'Сообщить об ошибке',fbPh:'Что не так? Например: «Тест, вопрос 3 — неверный ответ»',fbSend:'Отправить',fbCancel:'Отмена',
   fbOk:'Спасибо! Сообщение отправлено.',fbErr:'Не удалось отправить. Попробуй позже.',fbShort:'Напиши хотя бы пару слов.',fbHint:'Регистрация не нужна. Если на сообщение ответят, ответ появится здесь, на сайте, когда ты снова его откроешь (на этом же устройстве и в этом браузере).',fbReT:'Ответ на твоё сообщение',fbYou:'Твоё сообщение:',fbReOk:'Понятно',
-  foot:'Учебные материалы для подготовки к экзаменам',menu:'Темы'},
+  foot:'Учебные материалы для подготовки к экзаменам',menu:'Темы',
+  final:'Итоговые вопросы к экзамену',fVariants:'Варианты',fAll:'Все вопросы',fVariant:'Вариант',fWhere:'Где читать в конспектах',
+  fShow:'Показать ответ',fHide:'Скрыть ответ',fSyl:'из силлабуса',fExtra:'В лекциях этого нет — ответ по общей теории',fLoad:'Загрузка ответа…',
+  fTry:'Сначала попробуй ответить сам: набросай план на бумаге, потом открой ответ и сравни.',fCrit:'Как оценивают ответ'},
  en:{home:'Home',notes:'Notes',prac:'Practice',quiz:'Quiz',cards:'Flashcards',gloss:'Glossary',show:'Show solution',hide:'Hide solution',
   learned:'Learned',mark:'Mark as learned',module:'Module',lecture:'Topic',progress:'Topics learned',topics:'topics',
   homeT:'Exam preparation',
@@ -58,7 +65,10 @@ const UI={
   left:'left',cardsDone:'All cards done!',cardsStat:'First try',noData:'No materials for this topic yet.',
   term:'Term',trans:'Translation',fb:'Found a mistake?',fbT:'Report a mistake',fbPh:'What is wrong? E.g. “Quiz, question 3 — wrong answer”',fbSend:'Send',fbCancel:'Cancel',
   fbOk:'Thank you! Message sent.',fbErr:'Could not send. Try later.',fbShort:'Please write a few words.',fbHint:'No sign-up needed. If someone replies, the answer will appear here on the site next time you open it (on this device and browser).',fbReT:'Reply to your message',fbYou:'Your message:',fbReOk:'Got it',
-  foot:'Study materials for exam preparation',menu:'Topics'}
+  foot:'Study materials for exam preparation',menu:'Topics',
+  final:'Final exam questions',fVariants:'Variants',fAll:'All questions',fVariant:'Variant',fWhere:'Where to read in the notes',
+  fShow:'Show answer',fHide:'Hide answer',fSyl:'from the syllabus',fExtra:'Not covered in the lectures: answer based on general theory',fLoad:'Loading the answer…',
+  fTry:'Try answering on your own first: sketch a plan on paper, then open the answer and compare.',fCrit:'How the answer is graded'}
 };
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let lang=store.get('lang','ru');
@@ -87,8 +97,8 @@ function typeset(el){
 function parse(){
   let h=decodeURIComponent(location.hash.replace(/^#\/?/,''));
   const legacy=h.match(/^([a-z]+)-([a-z0-9]+)$/);if(legacy)h=legacy[1]+'/'+legacy[2];
-  const [s,t,tab]=h.split('/');
-  return {s:subj(s)?s:null,t:t||null,tab:tab||'notes'};
+  const [s,t,tab,sec]=h.split('/');
+  return {s:subj(s)?s:null,t:t||null,tab:tab||'notes',sec:+sec||0};
 }
 function go(path){location.hash='#/'+path}
 
@@ -99,6 +109,7 @@ function renderTop(){
     const b=document.createElement('button');b.textContent=txt;b.onclick=()=>go(path);c.appendChild(b)};
   if(route.s){const s=subj(route.s);add(L(s.title),s.id);
     if(/^m\d+$/.test(route.t||'')){const m=s.modules.find(x=>'m'+x.n===route.t);if(m)add(U().modTest+' '+m.n,s.id+'/'+route.t)}
+    else if(route.t==='final')add(U().final,s.id+'/final');
     else if(route.t&&!['cards','exam'].includes(route.t)){const t=topicsOf(s.id).find(x=>x.id===route.t);if(t)add(L(t.title),s.id+'/'+t.id)}
     else if(route.t==='cards')add(U().cards,s.id+'/cards');else if(route.t==='exam')add(U().quiz,s.id+'/exam');}
   const s=subj(route.s);$('#lang').hidden=route.s?!hasEn(s):false;
@@ -128,7 +139,7 @@ function renderSide(s){
   const side=$('#side');const ts=topicsOf(s.id);const n=ts.filter(t=>done[s.id+'/'+t.id]).length;const u=U();
   side.innerHTML=`<div class="sh"><span class="ic">${mark(s)}</span><b>${L(s.title)}</b></div>
    <div class="prog">${u.progress}: <b>${n} / ${ts.length}</b><div class="bar"><i data-w="${ts.length?n/ts.length*100:0}"></i></div></div>
-   <div class="tools"><button data-go="${s.id}/exam">${u.exam}</button><button data-go="${s.id}/cards">${u.allCards}</button></div>
+   <div class="tools">${FINAL[s.id]?`<button class="fin" data-go="${s.id}/final" aria-current="${route.t==='final'}">${u.final}</button>`:''}<button data-go="${s.id}/exam">${u.exam}</button><button data-go="${s.id}/cards">${u.allCards}</button></div>
    ${s.modules.map(m=>{const mt=ts.filter(t=>t.module===m.n);if(!mt.length)return '';return `<h3>${u.module} ${m.n} · ${L(m.title)}</h3><button class="mtest" data-go="${s.id}/m${m.n}" aria-current="${route.t==='m'+m.n}">${u.modTest}</button>`+mt.map(t=>
      `<button class="tlink" data-go="${s.id}/${t.id}" aria-current="${t.id===route.t}"><span class="n">${String(t.num).padStart(2,'0')}</span><span>${L(t.title)}</span><span class="ok ${done[s.id+'/'+t.id]?'done':''}"></span></button>`).join('')}).join('')}`;
   side.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{go(b.dataset.go);document.body.classList.remove('menu-open')});
@@ -137,7 +148,7 @@ function renderSide(s){
 function renderSubject(v,s){
   const u=U(),ts=topicsOf(s.id);
   v.innerHTML=`<div class="eyebrow"><span>${ts.length} ${u.topics}</span></div><h1>${L(s.title)}</h1><p class="lead">${L(s.meta)}</p>
-   <div class="actions-row"><button class="btn primary" data-go="${s.id}/exam">${u.exam}</button><button class="btn ghost" data-go="${s.id}/cards">${u.allCards}</button></div>
+   <div class="actions-row">${FINAL[s.id]?`<button class="btn primary" data-go="${s.id}/final">${u.final}</button>`:''}<button class="btn ${FINAL[s.id]?'ghost':'primary'}" data-go="${s.id}/exam">${u.exam}</button><button class="btn ghost" data-go="${s.id}/cards">${u.allCards}</button></div>
    <div class="mods">${s.modules.map(m=>{const mt=ts.filter(t=>t.module===m.n);if(!mt.length)return '';return `<div class="mod"><h4>${u.module} ${m.n}. ${L(m.title)}</h4>${mt.map(t=>
      `<div class="trow"><button data-go="${s.id}/${t.id}"><span class="n">${String(t.num).padStart(2,'0')}</span><span>${L(t.title)}${done[s.id+'/'+t.id]?' ✓':''}</span></button>${(t.quiz||[]).length?`<button class="qbtn" data-go="${s.id}/${t.id}/quiz" title="${u.topicTest}">${u.quiz} · ${t.quiz.length}</button>`:''}</div>`).join('')}<button class="btn ghost mbtn" data-go="${s.id}/m${m.n}">${u.modTest} · ${mt.reduce((a,t)=>a+(t.quiz||[]).length,0)} ${u.qs}</button></div>`}).join('')}</div>`;
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
@@ -178,7 +189,7 @@ function loadLevels(sid,id,en){
 }
 function renderNotes(body,s,t){
   const u=U(),key=s.id+'/'+t.id,en=curLang()==='en',has=(en?(window.LEVELS_EN||[]):(window.LEVELS||[])).includes(key),lk=en?'levelsEn':'levels';
-  if(!has){body.innerHTML=`<div class="notes">${L(t.body)||`<p>${u.noData}</p>`}</div>`;typeset(body);return}
+  if(!has){body.innerHTML=`<div class="notes">${L(t.body)||`<p>${u.noData}</p>`}</div>`;typeset(body);if(route.sec)jumpSec(body);return}
   body.innerHTML=`<div class="lvl" role="group" aria-label="${en?'Notes version':'Версия конспекта'}"><span class="lvl-ind"></span>${[['short',u.lvShort],['full',u.lvFull],['simple',u.lvSimple]].map(([k,l])=>`<button type="button" data-lv="${k}">${l}</button>`).join('')}</div>
     <p class="lvl-hint" id="lvHint"></p><div class="notes" id="notesBox"></div>`;
   const box=body.querySelector('#notesBox'),hint=body.querySelector('#lvHint');
@@ -194,8 +205,13 @@ function renderNotes(body,s,t){
     box.innerHTML=(t[lk]&&t[lk][k])||L(t.body);box.classList.remove('swap');void box.offsetWidth;box.classList.add('swap');typeset(box);
   }
   body.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>show(b.dataset.lv));
+  if(route.sec){const keep=store.get('lvl','full');show('full');store.set('lvl',keep);jumpSec(box);return}
   show(['short','full','simple'].includes(store.get('lvl','full'))?store.get('lvl','full'):'full');
 }
+/* переход из «Итоговых вопросов» к нужному разделу конспекта: #/pol/t03/notes/2 */
+function jumpSec(box){const n=route.sec;setTimeout(()=>{const h=box.querySelectorAll('h2')[n-1];if(!h)return;
+  h.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});h.classList.remove('flash');void h.offsetWidth;h.classList.add('flash')},150)}
+function secTitle(t,n){const m=[...L(t.body).matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)][n-1];return m?m[1].replace(/<span class="k">[^<]*<\/span>/,'').replace(/<[^>]+>/g,'').trim():''}
 function moveInd(){const sel=document.querySelector('.tab[aria-selected="true"]'),ind=document.querySelector('.tabs .ind');if(!sel||!ind)return;
   ind.style.transform=`translateX(${sel.offsetLeft}px)`;ind.style.width=sel.offsetWidth+'px'}
 addEventListener('resize',()=>{moveInd();document.querySelectorAll('.lvl').forEach(moveLvl)});
@@ -371,11 +387,52 @@ function trackView(){
     if(!route.t)return trk(s.id,st);
     if(route.t==='exam')return trk(s.id+'/exam',st+' · Тест по предмету');
     if(route.t==='cards')return trk(s.id+'/cards',st+' · Все карточки');
+    if(route.t==='final')return trk(s.id+'/final',st+' · Итоговые вопросы');
     if(/^m\d+$/.test(route.t))return trk(s.id+'/'+route.t,st+' · Тест модуля '+route.t.slice(1));
     const t=topicsOf(s.id).find(x=>x.id===route.t);if(!t)return trk(s.id,st);
     const tab=route.tab||'notes',tl={notes:'Конспект',prac:'Задания',quiz:'Тест',cards:'Карточки',gloss:'Словарь'}[tab]||tab;
     trk(s.id+'/'+t.id+'/'+tab,st+' · '+t.num+'. '+ru(t.title).slice(0,90)+' — '+tl);
   }catch(_){}
+}
+
+/* ---------- итоговые вопросы ---------- */
+function loadFinal(sid,id){const k=sid+'/'+id;loadFinal.p=loadFinal.p||{};
+  if(!loadFinal.p[k])loadFinal.p[k]=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=sid+'/final/'+id+'.js?v='+(window.LEVELS_V||'');sc.dataset.l='1';
+    sc.onload=res;sc.onerror=()=>{sc.remove();delete loadFinal.p[k];rej()};document.head.appendChild(sc)});
+  return loadFinal.p[k]}
+function renderFinal(v,s){
+  const u=U(),F=FINAL[s.id],Q=id=>F.questions.find(q=>q.id===id),blk=id=>(F.blocks.find(b=>b.id===id)||{});
+  let mode=route.tab&&route.tab!=='notes'?route.tab:'v1';
+  if(mode!=='all'&&!/^v([1-9]|10)$/.test(mode))mode='v1';
+  v.innerHTML=`<div class="eyebrow"><span>${L(s.title)}</span></div><h1>${u.final}</h1><div class="lead">${L(F.intro)}</div>
+   <details class="crit"><summary>${u.fCrit}</summary><div>${L(F.criteria)}</div></details>
+   <div class="lvl fmode" role="group"><span class="lvl-ind"></span><button type="button" data-m="var" aria-pressed="${mode!=='all'}">${u.fVariants}</button><button type="button" data-m="all" aria-pressed="${mode==='all'}">${u.fAll}</button></div>
+   <div id="fbody"></div>`;
+  const g=v.querySelector('.fmode');requestAnimationFrame(()=>moveLvl(g));
+  const card=(q,i)=>{const b=blk(q.block);return `<div class="fq" data-q="${q.id}"><div class="fq-h"><span class="fq-b">${i!=null?i+'. ':''}${L(b.title)}</span>${q.syl?`<span class="fq-s">№${q.syl} ${u.fSyl}</span>`:''}</div>
+    <div class="fq-q">${L(q.q)}</div>
+    ${q.links&&q.links.length?`<div class="fq-l"><span>${u.fWhere}:</span>${q.links.map(([tid,n])=>{const t=topicsOf(s.id).find(x=>x.id===tid);if(!t)return '';
+      return `<button data-go="${s.id}/${tid}/notes${n?'/'+n:''}"><b>${u.lecture} ${t.num}</b> ${esc(n?secTitle(t,n):L(t.title))}</button>`}).join('')}</div>`:''}
+    ${q.extra?`<p class="fq-x">${u.fExtra}</p>`:''}
+    <button class="reveal-btn" aria-expanded="false"><span>${u.fShow}</span><span class="ch">▾</span></button>
+    <div class="sol"><div><div class="a fq-a"></div></div></div></div>`};
+  function draw(){
+    const fb=v.querySelector('#fbody');
+    if(mode==='all')fb.innerHTML=F.blocks.map(b=>`<h2 class="fblock">${L(b.title)}</h2>`+F.questions.filter(q=>q.block===b.id).map(q=>card(q,null)).join('')).join('');
+    else{const k=+mode.slice(1);
+      fb.innerHTML=`<div class="fvars">${F.variants.map((_,i)=>`<button type="button" data-v="${i+1}" aria-pressed="${i+1===k}">${i+1}</button>`).join('')}</div>
+       <h2 class="fblock">${u.fVariant} ${k}</h2><p class="fq-try">${u.fTry}</p>`+F.variants[k-1].map((id,i)=>card(Q(id),i+1)).join('');
+      fb.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{mode='v'+b.dataset.v;history.replaceState(null,'','#/'+s.id+'/final/'+mode);draw()})}
+    fb.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+    fb.querySelectorAll('.fq .reveal-btn').forEach(b=>b.onclick=async()=>{const o=b.getAttribute('aria-expanded')!=='true',box=b.nextElementSibling,a=box.querySelector('.fq-a'),q=Q(b.closest('.fq').dataset.q);
+      b.setAttribute('aria-expanded',o);b.querySelector('span').textContent=o?u.fHide:u.fShow;
+      if(o&&!q.ans){a.innerHTML=`<p class="lvl-load">${u.fLoad}</p>`;box.classList.add('open');try{await loadFinal(s.id,q.id)}catch(_){a.innerHTML=`<p class="lvl-load">${u.lvErr}</p>`;return}}
+      if(o){a.innerHTML=L(q.ans);typeset(a)}box.classList.toggle('open',o)});
+    fb.classList.remove('swap');void fb.offsetWidth;fb.classList.add('swap');typeset(fb);
+  }
+  g.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m==='all'?'all':'v1';g.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));moveLvl(g);
+    history.replaceState(null,'','#/'+s.id+'/final/'+mode);draw()});
+  draw();
 }
 
 /* ---------- render ---------- */
@@ -389,6 +446,7 @@ function render(){
   if(!route.t)renderSubject(v,s);
   else if(route.t==='cards'){v.innerHTML=`<div class="eyebrow"><span>${L(s.title)}</span></div><h1>${U().allCards}</h1><div id="tbody"></div>`;
     renderCards($('#tbody'),topicsOf(s.id).flatMap(t=>(t.glossary||[]).map(g=>({g,src:t.num+'. '+L(t.title).slice(0,40)}))),s.id+'/cards')}
+  else if(route.t==='final'&&FINAL[s.id])renderFinal(v,s);
   else if(route.t==='exam'){v.innerHTML=`<div class="eyebrow"><span>${L(s.title)}</span></div><h1>${U().exam}</h1><div id="tbody"></div>`;renderQuiz($('#tbody'),examItems(s.id),s.id+'/exam',()=>examItems(s.id))}
   else if(/^m\d+$/.test(route.t)){const m=s.modules.find(x=>'m'+x.n===route.t);const gen=()=>shuffle(topicsOf(s.id).filter(t=>t.module===(m&&m.n)).flatMap(t=>t.quiz||[])).slice(0,25);
     v.innerHTML=`<div class="eyebrow"><span>${U().module} ${m?m.n:''}</span></div><h1>${U().modTest}${m?': '+L(m.title):''}</h1><div id="tbody"></div>`;renderQuiz($('#tbody'),gen(),s.id+'/'+route.t,gen)}
