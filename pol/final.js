@@ -2,9 +2,9 @@
 // Ответы лежат в pol/final/<id>.js и грузятся, только когда их открыли.
 registerFinal('pol',{
 intro:{ru:`<p>Экзамен письменный. В силлабусе (раздел 4, Final assessment) даны 13 <b>примерных</b> заданий: 4 по политологии, 4 по социологии и 5 по культурологии. Это образцы, а не закрытый список, поэтому сюда добавлены вопросы того же типа по всем темам курса.</p>
-<p>Каждый вариант — 3 вопроса: по одному из политологии, социологии и культурологии. Вопросы с пометкой «из силлабуса» взяты дословно из раздела 4.</p>`,
+<p>Темы 13–15 силлабуса (западная культура, современная культура, казахская культура) тоже вошли сюда. Каждый вариант — 3 вопроса: по одному из политологии, социологии и культурологии. Вопросы с пометкой «из силлабуса» взяты дословно из раздела 4.</p>`,
 en:`<p>The exam is written. Section 4 of the syllabus (Final assessment) gives 13 <b>example</b> tasks: 4 in political science, 4 in sociology and 5 in cultural studies. They are samples, not a closed list, so questions of the same kind on every course topic were added here.</p>
-<p>Each variant has 3 questions: one from political science, one from sociology and one from cultural studies. Questions marked "from the syllabus" are taken word for word from section 4.</p>`},
+<p>Syllabus topics 13–15 (Western culture, modern culture, Kazakh culture) are included too. Each variant has 3 questions: one from political science, one from sociology and one from cultural studies. Questions marked "from the syllabus" are taken word for word from section 4.</p>`},
 criteria:{ru:`<p>По силлабусу каждый письменный ответ оценивается из 100 баллов, по 20 за каждый критерий:</p>
 <ol><li>Содержательная и чёткая постановка проблемы.</li><li>Владение теорией и фактами, научная терминология.</li><li>Умение анализировать факты и процессы, раскрыть причины и следствия.</li><li>Правильность и логичность изложения.</li><li>Обоснованность выводов.</li></ol>
 <p>Отсюда структура каждого ответа ниже: постановка проблемы → понятия и теория → анализ и примеры (в том числе Казахстан) → вывод. Грамматические ошибки в английском на оценку не влияют.</p>`,
@@ -47,11 +47,13 @@ questions:[
  {id:'c6',block:'cult',q:{ru:'Понятие и сущность культуры. Материальная и нематериальная культура.',en:'The concept and essence of culture. Material and non-material culture.'},links:[['t12',1],['t12',2]]},
  {id:'c7',block:'cult',q:{ru:'Основные признаки (характеристики) культуры.',en:'The main characteristics of culture.'},links:[['t12',3]]},
  {id:'c8',block:'cult',q:{ru:'Язык и культура: как они связаны и почему эта связь важна.',en:'Language and culture: how they are connected and why the connection matters.'},links:[['t12',6]]},
- {id:'c9',block:'cult',q:{ru:'Культура и цивилизация: соотношение понятий.',en:'Culture and civilization: how the concepts relate.'},links:[['t12',1]],extra:true},
- {id:'c10',block:'cult',q:{ru:'Казахская национальная культура: проблемы возрождения и развития в условиях глобализации.',en:'Kazakh national culture: problems of revival and development in the context of globalization.'},links:[['t12',6],['t10',3]],extra:true}
+ {id:'c9',block:'cult',q:{ru:'Культура и цивилизация: соотношение понятий.',en:'Culture and civilization: how the concepts relate.'},links:[['t12',1],['t13',1],['t13',2]],extra:true},
+ {id:'c10',block:'cult',q:{ru:'Казахская национальная культура: проблемы возрождения и развития в условиях глобализации.',en:'Kazakh national culture: problems of revival and development in the context of globalization.'},links:[['t12',6],['t10',3],['t13',4]],extra:true},
+ {id:'c11',block:'cult',q:{ru:'Западная культура: исторические корни, основные ценности и критика.',en:'Western culture: historical roots, core values and criticism.'},links:[['t13',1],['t13',2],['t13',3],['t13',4],['t13',5]]},
+ {id:'c12',block:'cult',q:{ru:'Модернизм и постмодернизм: сравните два направления в культуре XX века.',en:'Modernism and postmodernism: compare the two movements in twentieth-century culture.'},links:[['t14',1],['t14',2],['t14',3]]}
 ],
 variants:[
- ['p1','s5','c8'],['p2','s6','c9'],['p3','s7','c10'],['p4','s8','c6'],['p5','s9','c7'],
+ ['p1','s5','c8'],['p2','s6','c11'],['p3','s7','c12'],['p4','s8','c6'],['p5','s9','c7'],
  ['p6','s10','c1'],['p7','s1','c2'],['p8','s2','c3'],['p9','s3','c4'],['p10','s4','c5']
 ]
 });
