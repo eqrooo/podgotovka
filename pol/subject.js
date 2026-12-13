@@ -6,6 +6,7 @@ registerSubject({
   langs:['ru','en'],
   modules:[
     {n:1,title:{ru:'Политология',en:'Political Science'}},
-    {n:2,title:{ru:'Социология',en:'Sociology'}}
+    {n:2,title:{ru:'Социология',en:'Sociology'}},
+    {n:3,title:{ru:'Культурология',en:'Cultural studies'}}
   ]
 });
