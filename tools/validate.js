@@ -44,7 +44,7 @@ for(const s of S){const fp=path.join(root,s.id,'final.js');if(!fs.existsSync(fp)
   const ap=path.join(root,s.id,'final',q.id+'.js');if(!fs.existsSync(ap)){bad(`${s.id} final ${q.id}: нет ответа`);continue}
   let got=null;ctx.addFinalAnswer=(sid,id,d)=>{if(sid!==s.id||id!==q.id)bad(`${s.id} final ${q.id}: чужой id ${id}`);got=d};
   try{vm.runInContext(fs.readFileSync(ap,'utf8'),ctx,{filename:ap})}catch(e){bad(`${s.id} final ${q.id}: ${e.message}`);continue}
-  for(const lg of ['ru','en']){const h=got&&got[lg];if(typeof h!=='string'||h.length<1200){bad(`${s.id} final ${q.id}.${lg}: короткий ответ ${h&&h.length}`);continue}
+  for(const lg of ['ru','en']){const h=got&&got[lg];if(typeof h!=='string'||h.length<(F.minAns||1200)){bad(`${s.id} final ${q.id}.${lg}: короткий ответ ${h&&h.length}`);continue}
    const cnt=re=>(h.match(re)||[]).length;for(const tg of ['div','ol','ul','li','p','h3','b'])if(cnt(new RegExp('<'+tg+'[\\s>]','g'))!==cnt(new RegExp('</'+tg+'>','g')))bad(`${s.id} final ${q.id}.${lg}: не закрыт <${tg}>`);
    if(lg==='en'&&/[а-яё]/i.test(h))bad(`${s.id} final ${q.id}.en: русский текст`)}}
  F.variants.forEach((v,i)=>v.forEach(id=>{if(!ids.has(id))bad(`${s.id} final вариант ${i+1}: нет вопроса ${id}`)}));

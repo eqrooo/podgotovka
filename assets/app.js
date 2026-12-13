@@ -18,6 +18,7 @@ const L0=o=>typeof o==='string'?o:(o&&o.ru);
 /* итоговые вопросы к экзамену: <предмет>/final.js — вопросы и варианты, ответы в <предмет>/final/<id>.js (грузятся по требованию) */
 window.FINAL={};
 window.registerFinal=function(subj,d){FINAL[subj]=d};
+const finT=sid=>FINAL[sid]&&FINAL[sid].title?L(FINAL[sid].title):U().final;
 window.addFinalAnswer=function(subj,id,d){const q=FINAL[subj]&&FINAL[subj].questions.find(x=>x.id===id);if(q)q.ans=d};
 
 const UI={
@@ -109,7 +110,7 @@ function renderTop(){
     const b=document.createElement('button');b.textContent=txt;b.onclick=()=>go(path);c.appendChild(b)};
   if(route.s){const s=subj(route.s);add(L(s.title),s.id);
     if(/^m\d+$/.test(route.t||'')){const m=s.modules.find(x=>'m'+x.n===route.t);if(m)add(U().modTest+' '+m.n,s.id+'/'+route.t)}
-    else if(route.t==='final')add(U().final,s.id+'/final');
+    else if(route.t==='final')add(finT(s.id),s.id+'/final');
     else if(route.t&&!['cards','exam'].includes(route.t)){const t=topicsOf(s.id).find(x=>x.id===route.t);if(t)add(L(t.title),s.id+'/'+t.id)}
     else if(route.t==='cards')add(U().cards,s.id+'/cards');else if(route.t==='exam')add(U().quiz,s.id+'/exam');}
   const s=subj(route.s);$('#lang').hidden=route.s?!hasEn(s):false;
@@ -139,7 +140,7 @@ function renderSide(s){
   const side=$('#side');const ts=topicsOf(s.id);const n=ts.filter(t=>done[s.id+'/'+t.id]).length;const u=U();
   side.innerHTML=`<div class="sh"><span class="ic">${mark(s)}</span><b>${L(s.title)}</b></div>
    <div class="prog">${u.progress}: <b>${n} / ${ts.length}</b><div class="bar"><i data-w="${ts.length?n/ts.length*100:0}"></i></div></div>
-   <div class="tools">${FINAL[s.id]?`<button class="fin" data-go="${s.id}/final" aria-current="${route.t==='final'}">${u.final}</button>`:''}<button data-go="${s.id}/exam">${u.exam}</button><button data-go="${s.id}/cards">${u.allCards}</button></div>
+   <div class="tools">${FINAL[s.id]?`<button class="fin" data-go="${s.id}/final" aria-current="${route.t==='final'}">${finT(s.id)}</button>`:''}<button data-go="${s.id}/exam">${u.exam}</button><button data-go="${s.id}/cards">${u.allCards}</button></div>
    ${s.modules.map(m=>{const mt=ts.filter(t=>t.module===m.n);if(!mt.length)return '';return `<h3>${u.module} ${m.n} · ${L(m.title)}</h3><button class="mtest" data-go="${s.id}/m${m.n}" aria-current="${route.t==='m'+m.n}">${u.modTest}</button>`+mt.map(t=>
      `<button class="tlink" data-go="${s.id}/${t.id}" aria-current="${t.id===route.t}"><span class="n">${String(t.num).padStart(2,'0')}</span><span>${L(t.title)}</span><span class="ok ${done[s.id+'/'+t.id]?'done':''}"></span></button>`).join('')}).join('')}`;
   side.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{go(b.dataset.go);document.body.classList.remove('menu-open')});
@@ -148,7 +149,7 @@ function renderSide(s){
 function renderSubject(v,s){
   const u=U(),ts=topicsOf(s.id);
   v.innerHTML=`<div class="eyebrow"><span>${ts.length} ${u.topics}</span></div><h1>${L(s.title)}</h1><p class="lead">${L(s.meta)}</p>
-   <div class="actions-row">${FINAL[s.id]?`<button class="btn primary" data-go="${s.id}/final">${u.final}</button>`:''}<button class="btn ${FINAL[s.id]?'ghost':'primary'}" data-go="${s.id}/exam">${u.exam}</button><button class="btn ghost" data-go="${s.id}/cards">${u.allCards}</button></div>
+   <div class="actions-row">${FINAL[s.id]?`<button class="btn primary" data-go="${s.id}/final">${finT(s.id)}</button>`:''}<button class="btn ${FINAL[s.id]?'ghost':'primary'}" data-go="${s.id}/exam">${u.exam}</button><button class="btn ghost" data-go="${s.id}/cards">${u.allCards}</button></div>
    <div class="mods">${s.modules.map(m=>{const mt=ts.filter(t=>t.module===m.n);if(!mt.length)return '';return `<div class="mod"><h4>${u.module} ${m.n}. ${L(m.title)}</h4>${mt.map(t=>
      `<div class="trow"><button data-go="${s.id}/${t.id}"><span class="n">${String(t.num).padStart(2,'0')}</span><span>${L(t.title)}${done[s.id+'/'+t.id]?' ✓':''}</span></button>${(t.quiz||[]).length?`<button class="qbtn" data-go="${s.id}/${t.id}/quiz" title="${u.topicTest}">${u.quiz} · ${t.quiz.length}</button>`:''}</div>`).join('')}<button class="btn ghost mbtn" data-go="${s.id}/m${m.n}">${u.modTest} · ${mt.reduce((a,t)=>a+(t.quiz||[]).length,0)} ${u.qs}</button></div>`}).join('')}</div>`;
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
@@ -404,12 +405,12 @@ function renderFinal(v,s){
   const u=U(),F=FINAL[s.id],Q=id=>F.questions.find(q=>q.id===id),blk=id=>(F.blocks.find(b=>b.id===id)||{});
   let mode=route.tab&&route.tab!=='notes'?route.tab:'v1';
   if(mode!=='all'&&!/^v([1-9]|10)$/.test(mode))mode='v1';
-  v.innerHTML=`<div class="eyebrow"><span>${L(s.title)}</span></div><h1>${u.final}</h1><div class="lead">${L(F.intro)}</div>
+  v.innerHTML=`<div class="eyebrow"><span>${L(s.title)}</span></div><h1>${finT(s.id)}</h1><div class="lead">${L(F.intro)}</div>
    <details class="crit"><summary>${u.fCrit}</summary><div>${L(F.criteria)}</div></details>
    <div class="lvl fmode" role="group"><span class="lvl-ind"></span><button type="button" data-m="var" aria-pressed="${mode!=='all'}">${u.fVariants}</button><button type="button" data-m="all" aria-pressed="${mode==='all'}">${u.fAll}</button></div>
    <div id="fbody"></div>`;
-  const g=v.querySelector('.fmode');requestAnimationFrame(()=>moveLvl(g));
-  const card=(q,i)=>{const b=blk(q.block);return `<div class="fq" data-q="${q.id}"><div class="fq-h"><span class="fq-b">${i!=null?i+'. ':''}${L(b.title)}</span>${q.syl?`<span class="fq-s">№${q.syl} ${u.fSyl}</span>`:''}</div>
+  const g=v.querySelector('.fmode');requestAnimationFrame(()=>moveLvl(g));setTimeout(()=>moveLvl(g),400);if(document.fonts)document.fonts.ready.then(()=>moveLvl(g));
+  const card=(q,i)=>{const b=blk(q.block);return `<div class="fq" data-q="${q.id}"><div class="fq-h"><span class="fq-b">${i!=null?i+'. ':''}${L(b.title)}</span>${q.syl?`<span class="fq-s">№${q.syl} ${u.fSyl}</span>`:''}${q.badge?`<span class="fq-s">${L(q.badge)}</span>`:''}</div>
     <div class="fq-q">${L(q.q)}</div>
     ${q.links&&q.links.length?`<div class="fq-l"><span>${u.fWhere}:</span>${q.links.map(([tid,n])=>{const t=topicsOf(s.id).find(x=>x.id===tid);if(!t)return '';
       return `<button data-go="${s.id}/${tid}/notes${n?'/'+n:''}"><b>${u.lecture} ${t.num}</b> ${esc(n?secTitle(t,n):L(t.title))}</button>`}).join('')}</div>`:''}

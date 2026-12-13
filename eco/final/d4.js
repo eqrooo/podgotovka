@@ -1,0 +1,4 @@
+addFinalAnswer('eco','d4',{
+ru:String.raw`<h3>Ответ: конкуренция (−/−)</h3><p>Оба вида тратят силы на борьбу за один ограниченный ресурс, и каждый получает меньше пищи.</p><p>Как рассуждать: для каждого из двух организмов определите, получает он пользу (+), вред (−) или ничего (0). Сочетание знаков и даёт тип: +/+ мутуализм, +/0 комменсализм, +/− паразитизм или хищничество, −/− конкуренция, 0/− аменсализм.</p>`,
+en:String.raw`<h3>Answer: competition (−/−)</h3><p>Both species spend energy fighting over one limited resource, and each gets less food.</p><p>How to reason: for each of the two organisms decide whether it benefits (+), is harmed (−) or is unaffected (0). The combination gives the type: +/+ mutualism, +/0 commensalism, +/− parasitism or predation, −/− competition, 0/− amensalism.</p>`
+});
